@@ -153,6 +153,9 @@
       right: 0;
       height: 12px;
       background-color: hsl(var(--primary));
+      /* WebKit reads the computed colour, so clipping it to the (absent) text paints nothing over the page. */
+      -webkit-background-clip: text;
+      background-clip: text;
       pointer-events: none;
       /* Below the splash screen and modals, which then colour the bar themselves. */
       z-index: 40;
