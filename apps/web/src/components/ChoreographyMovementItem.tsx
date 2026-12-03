@@ -70,6 +70,13 @@ export function ChoreographyMovementItem({
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { getFigure } = useFigures();
+  const linkedFigure =
+    movement.mentionType === 'figure' && movement.mentionId
+      ? getFigure(movement.mentionId)
+      : undefined;
+  // A linked figure shows its current title; the stored name is only a fallback
+  const displayName = linkedFigure ? `@${linkedFigure.shortTitle}` : movement.name;
+  const phrasesCount = movement.phrasesCount ?? linkedFigure?.phrasesCount;
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showPhrasesModal, setShowPhrasesModal] = useState(false);
   const [showVideoPicker, setShowVideoPicker] = useState(false);
@@ -77,7 +84,7 @@ export function ChoreographyMovementItem({
   const [showVideoPlayer, setShowVideoPlayer] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [showMentionModal, setShowMentionModal] = useState(false);
-  const [editName, setEditName] = useState(movement.name);
+  const [editName, setEditName] = useState(displayName);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [selectedIndex, setSelectedIndex] = useState<number>(-1);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -85,12 +92,6 @@ export function ChoreographyMovementItem({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const suggestionsRef = useRef<HTMLDivElement>(null);
-
-  const figurePhrasesCount =
-    movement.mentionType === 'figure' && movement.mentionId
-      ? getFigure(movement.mentionId)?.phrasesCount
-      : undefined;
-  const phrasesCount = movement.phrasesCount ?? figurePhrasesCount;
 
   useEffect(() => {
     if (isEditing && inputRef.current) {
@@ -109,20 +110,20 @@ export function ChoreographyMovementItem({
 
   useEffect(() => {
     if (!isEditing) {
-      setEditName(movement.name);
+      setEditName(displayName);
       setShowSuggestions(false);
       setSelectedIndex(-1);
     }
-  }, [movement.name, isEditing]);
+  }, [displayName, isEditing]);
 
   // Ensure "@" is present when entering edit mode for items with links
   useEffect(() => {
     if (isEditing && movement.mentionId && movement.mentionType) {
-      if (!movement.name.startsWith('@')) {
-        setEditName(`@${movement.name}`);
+      if (!displayName.startsWith('@')) {
+        setEditName(`@${displayName}`);
       }
     }
-  }, [isEditing, movement.mentionId, movement.mentionType, movement.name]);
+  }, [isEditing, movement.mentionId, movement.mentionType, displayName]);
 
   // Check if input starts with "@" to show mention modal
   useEffect(() => {
@@ -200,8 +201,8 @@ export function ChoreographyMovementItem({
         onEndEdit(trimmedName, movement.mentionId, movement.mentionType);
       } else {
         // If empty, revert to original
-        setEditName(movement.name);
-        onEndEdit(movement.name, movement.mentionId, movement.mentionType);
+        setEditName(displayName);
+        onEndEdit(displayName, movement.mentionId, movement.mentionType);
       }
     }
   };
@@ -225,9 +226,9 @@ export function ChoreographyMovementItem({
         handleNameBlur();
       }
     } else if (e.key === 'Escape') {
-      setEditName(movement.name);
+      setEditName(displayName);
       setShowSuggestions(false);
-      onEndEdit(movement.name);
+      onEndEdit(displayName, movement.mentionId, movement.mentionType);
     } else if (e.key === 'ArrowDown' && showSuggestions && suggestions.length > 0) {
       e.preventDefault();
       setSelectedIndex((prev) => (prev < suggestions.length - 1 ? prev + 1 : prev));
@@ -250,10 +251,10 @@ export function ChoreographyMovementItem({
   const handleMentionSelect = (
     mentionId: string,
     mentionType: MentionType,
-    displayName: string
+    mentionName: string
   ) => {
     // Update the name to show the mention
-    const newName = `@${displayName}`;
+    const newName = `@${mentionName}`;
     setEditName(newName);
     // Call onEndEdit with the mention info
     onEndEdit(newName, mentionId, mentionType);
@@ -398,14 +399,14 @@ export function ChoreographyMovementItem({
               isReadOnly ? '' : 'cursor-text hover:bg-muted/50'
             }`}
           >
-            {movement.name ? (
+            {displayName ? (
               <span className="min-w-0 break-words">
                 {movement.mentionId && movement.mentionType ? (
                   <span
                     onClick={handleMentionClick}
                     className="cursor-pointer text-primary hover:underline"
                   >
-                    {movement.name.startsWith('@') ? movement.name : `@${movement.name}`}
+                    {displayName.startsWith('@') ? displayName : `@${displayName}`}
                   </span>
                 ) : movement.video ? (
                   <span
@@ -521,7 +522,7 @@ export function ChoreographyMovementItem({
           open={showPhrasesModal}
           onClose={() => setShowPhrasesModal(false)}
           value={movement.phrasesCount}
-          figurePhrasesCount={figurePhrasesCount}
+          figurePhrasesCount={linkedFigure?.phrasesCount}
           onSave={onPhrasesCountChange}
         />
       )}
