@@ -17,6 +17,7 @@ import { MentionSuggestionsModal } from '@/components/MentionSuggestionsModal';
 import { MovementVideoModal, MovementVideoPlayerModal } from '@/components/MovementVideo';
 import { PhrasesCountBadge, PhrasesCountModal } from '@/components/PhrasesCount';
 import { Textarea } from '@/components/ui/textarea';
+import { useChoreographies } from '@/context/ChoreographiesContext';
 import movementListEN from '@/data/movementLists/movementListEN.json';
 import movementListES from '@/data/movementLists/movementListES.json';
 import movementListFR from '@/data/movementLists/movementListFR.json';
@@ -70,12 +71,19 @@ export function ChoreographyMovementItem({
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { getFigure } = useFigures();
+  const { getChoreography, followedChoreographies } = useChoreographies();
   const linkedFigure =
     movement.mentionType === 'figure' && movement.mentionId
       ? getFigure(movement.mentionId)
       : undefined;
-  // A linked figure shows its current title; the stored name is only a fallback
-  const displayName = linkedFigure ? `@${linkedFigure.shortTitle}` : movement.name;
+  const linkedChoreography =
+    movement.mentionType === 'choreography' && movement.mentionId
+      ? (getChoreography(movement.mentionId) ??
+        followedChoreographies.find((c) => c.id === movement.mentionId))
+      : undefined;
+  // A link shows its target's current name; the stored name is only a fallback
+  const linkedName = linkedFigure?.shortTitle ?? linkedChoreography?.name;
+  const displayName = linkedName ? `@${linkedName}` : movement.name;
   const phrasesCount = movement.phrasesCount ?? linkedFigure?.phrasesCount;
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showPhrasesModal, setShowPhrasesModal] = useState(false);
